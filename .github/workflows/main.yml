@@ -2,13 +2,16 @@ name: Build & Release
 
 on:
   workflow_dispatch:
+    inputs:
+      create_release:
+        description: Create a GitHub release.
+        type: boolean
+        required: false
   push:
     branches:
       - '**'
     tags-ignore:
       - '**'
-  release:
-    types: [published]
 
 jobs:
   build-ctl:
@@ -19,12 +22,12 @@ jobs:
         ARCH: ["x64", "arm64"]
     runs-on: ubuntu-latest
     steps: 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           repository: FrozenStormInteractive/HelixCoreServerUtils
           ref: main
 
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -92,19 +95,31 @@ jobs:
       SPK_ARCH: ${{ matrix.SPK.ARCH }}
       CTL_ARCH: ${{ matrix.SPK.CTL_ARCH }}
       Beta: ${{ matrix.SPK.BETA }}
+      Release: ${{ github.event_name == 'workflow_dispatch' && inputs.create_release == true && github.ref == 'refs/heads/main' }}
 
   release:
     name: Upload Packages in Github Release
     needs: build-package
-    if: github.event_name == 'release'
+    if: github.event_name == 'workflow_dispatch' && inputs.create_release && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v8
         with:
           path: packages
 
-      - name: Upload artifacts
+      - id: tag
+        name: Compute release tag
+        run: echo "name=$(printf '%04d' ${{ github.run_number }})" >> "$GITHUB_OUTPUT"
+
+      - name: Create draft release
         uses: softprops/action-gh-release@v3
         with:
+          draft: true
+          tag_name: ${{ steps.tag.outputs.name }}
+          name: ${{ steps.tag.outputs.name }}
+          target_commitish: ${{ github.sha }}
+          fail_on_unmatched_files: true
           files: |
             packages/P4Server-*/P4Server-*.spk

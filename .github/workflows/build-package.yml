@@ -21,20 +21,24 @@ on:
         required: false
         type: boolean
         default: false
+      Release:
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   build:
     name: Build Package P4D=${{ inputs.P4D_VERSION }} DSM=${{ inputs.DSM_VERSION }} Arch=${{ inputs.SPK_ARCH }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: actions/download-artifact@v8
         with:
           name: HelixCoreServerCtl-${{ inputs.CTL_ARCH }}
           path: out/HelixCoreServerCtl
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
 
@@ -46,7 +50,7 @@ jobs:
             --platform-version ${{ inputs.DSM_VERSION }} \
             --arch ${{ inputs.SPK_ARCH }} \
             --p4d ${{ inputs.P4D_VERSION }} \
-            ${{ (github.event_name != 'release' || (github.event_name == 'release' && github.event.release.prerelease) || inputs.Beta) && '--beta' || '' }} \
+            ${{ (!inputs.Release || inputs.Beta) && '--beta' || '' }} \
             --build-number ${{ inputs.PackageBuildNumber }} \
             --output P4Server.spk
 
