@@ -114,7 +114,7 @@ jobs:
       - name: Download P4D versions
         uses: actions/download-artifact@v8
         with:
-          pattern: p4d-version-*
+          pattern: P4Server-*.p4d-version.txt
           path: p4d-versions
           merge-multiple: true
 

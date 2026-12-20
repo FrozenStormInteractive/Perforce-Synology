@@ -71,12 +71,12 @@ jobs:
       - name: Write P4D version
         run: |
           echo "${{ inputs.P4D_VERSION }}/${{ steps.build_package.outputs.p4d_build }}" \
-            > ${{ runner.temp }}/p4d-version-${{ inputs.P4D_VERSION }}-${{ inputs.SPK_ARCH }}-${{ inputs.DSM_VERSION }}.txt
+            > ${{ runner.temp }}/P4Server-${{ steps.build_package.outputs.package_version }}-${{ inputs.SPK_ARCH }}-${{ inputs.DSM_VERSION }}.p4d-version.txt
 
       - name: Upload P4D version
         uses: actions/upload-artifact@v7
         with:
-          name: p4d-version-${{ inputs.P4D_VERSION }}-${{ inputs.SPK_ARCH }}-${{ inputs.DSM_VERSION }}
-          path: ${{ runner.temp }}/p4d-version-${{ inputs.P4D_VERSION }}-${{ inputs.SPK_ARCH }}-${{ inputs.DSM_VERSION }}.txt
+          name: P4Server-${{ steps.build_package.outputs.package_version }}-${{ inputs.SPK_ARCH }}-${{ inputs.DSM_VERSION }}.p4d-version.txt
+          path: ${{ runner.temp }}/P4Server-${{ steps.build_package.outputs.package_version }}-${{ inputs.SPK_ARCH }}-${{ inputs.DSM_VERSION }}.p4d-version.txt
           if-no-files-found: error
           archive: false
