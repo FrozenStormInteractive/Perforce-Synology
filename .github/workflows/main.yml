@@ -105,9 +105,36 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
+      - name: Download packages
+        uses: actions/download-artifact@v8
         with:
+          pattern: P4Server-*.spk
           path: packages
+
+      - name: Download P4D versions
+        uses: actions/download-artifact@v8
+        with:
+          pattern: p4d-version-*
+          path: p4d-versions
+          merge-multiple: true
+
+      - name: Generate release notes
+        run: |
+          versions=$(cat p4d-versions/*.txt | sort -u -V)
+
+          conflicts=$(echo "$versions" | cut -d/ -f1 | uniq -d)
+          if [ -n "$conflicts" ]; then
+            echo "::error::Several P4D builds found for version(s): $conflicts"
+            echo "$versions"
+            exit 1
+          fi
+
+          {
+            echo "P4D Versions:"
+            echo "$versions" | sed 's/^/- /'
+          } > release-notes.md
+
+          cat release-notes.md
 
       - id: tag
         name: Compute release tag
@@ -120,6 +147,7 @@ jobs:
           tag_name: ${{ steps.tag.outputs.name }}
           name: ${{ steps.tag.outputs.name }}
           target_commitish: ${{ github.sha }}
+          body_path: release-notes.md
           fail_on_unmatched_files: true
           files: |
             packages/P4Server-*/P4Server-*.spk

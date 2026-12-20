@@ -1,3 +1,4 @@
+import re
 import tarfile
 import argparse
 import requests
@@ -65,6 +66,23 @@ def make_info(arch: str, version: str, uncompressed_size: int, beta: bool=False)
             f.write(line)
 
 
+def read_p4d_build(p4d_path: str, p4d_version: str) -> str:
+    """Read the build number from the what(1) ident string embedded in the p4d binary,
+    e.g. "@(#)P4D/LINUX26X86_64/2025.2/2907753"."""
+    with open(p4d_path, "rb") as f:
+        data = f.read()
+
+    matches = set(re.findall(rb"@\(#\)P4D/[A-Z0-9_]+/(\d{4}\.\d+)/(\d+)\x00", data))
+    if len(matches) != 1:
+        raise Exception(f"Expected exactly one P4D version string in {p4d_path}, found {len(matches)}")
+
+    (release, build) = (part.decode() for part in matches.pop())
+    if release != f"20{p4d_version}":
+        raise Exception(f"{p4d_path} is P4D {release}, expected 20{p4d_version}")
+
+    return build
+
+
 def make_inner_package(p4d_version: str, arch: str):
     if arch in ["x86_64"]:
         p4_arch = "linux26x86_64"
@@ -89,6 +107,10 @@ def make_inner_package(p4d_version: str, arch: str):
         tar.extract("p4broker", path="out")
         tar.extract("p4d", path="out")
         tar.extract("p4p", path="out")
+
+    p4d_build = read_p4d_build("out/p4d", p4d_version)
+    print(f"P4D build: {p4d_version}/{p4d_build}")
+    _output_gh_actions_variable("p4d_build", p4d_build)
 
     print("Creating inner package tarball")
 
